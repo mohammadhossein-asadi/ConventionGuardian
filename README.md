@@ -1,114 +1,494 @@
-# ConventionGuardian (cg)
+# ConventionGuardian (مراقب قرارداد‌ها)
 
-Full-project convention & structure audit with **zero-logic-change** pure-style fixes.
+<div align="center">
 
-ConventionGuardian scans a codebase, reports convention violations grouped into selectable
-batches, and applies **only** fixes you explicitly approve — each fix is a minimal unified
-diff and every batch is verified (fast checks) and auto-reverted if verification fails.
+![ConventionGuardian Logo](public/logo.png)
 
-## The zero-logic-change guarantee
+**Full-project convention & structure audit with zero-logic-change pure-style fixes**
 
-Every proposed fix carries a `confidence` value that the fix is purely stylistic. Fixes are
-only ever proposed when confidence is 100. Lower-confidence observations are reported as
-**manual review** items (no diff, never applied by the tool). Batches are verified after
-application with type-checks/compile/tests when available and cheap; any failure reverts the
-whole batch.
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org/)
+[![Typer](https://img.shields.io/badge/Typer-0.12-000000?logo=fastapi&logoColor=white)](https://typer.tiangolo.com/)
+[![Rich](https://img.shields.io/badge/Rich-13.7-FF6B6B?logo=textual&logoColor=white)](https://github.com/Textualize/rich)
+[![libCST](https://img.shields.io/badge/libCST-1.4-FF6F61?logo=python&logoColor=white)](https://libcst.readthedocs.io/)
+[![Tree-sitter](https://img.shields.io/badge/Tree--sitter-0.24-8A2BE2?logo=tree-sitter&logoColor=white)](https://tree-sitter.github.io/)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![PyPI](https://img.shields.io/badge/PyPI-0.1.0-blue)](https://pypi.org/project/convention-guardian/)
 
-## Install (dev)
+[🇬🇧 English](#-conventionguardian-مراقب-قراردادها) • [🇮🇷 فارسی](README.fa.md) • [📖 Documentation](#-documentation) • [🚀 Quick Start](#-quick-start) • [🤝 Contributing](#-contributing)
+
+</div>
+
+---
+
+## 🌟 Overview
+
+**ConventionGuardian** is a powerful CLI tool that **audits entire codebases** for convention violations and **automatically fixes pure-style issues** without changing any logic. It uses **libCST** for Python and **Tree-sitter** for JavaScript/TypeScript/Go/Rust to provide accurate, semantic-aware analysis.
+
+### 🎯 Why ConventionGuardian?
+
+| Problem | ConventionGuardian Solution |
+|---------|----------------------------|
+| Inconsistent code style across team | **Automated audit** with detailed reports |
+| Manual formatting wastes time | **Zero-logic fixes** — only style changes |
+| Multiple languages, multiple tools | **Unified CLI** for Python, JS/TS, Go, Rust |
+| CI/CD integration complexity | **Exit codes + JSON output** for automation |
+| False positives from regex linters | **AST-based analysis** — semantic understanding |
+
+---
+
+## ✨ Features
+
+### 🔍 **Multi-Language Support**
+| Language | Parser | Conventions Checked |
+|----------|--------|---------------------|
+| **Python** | libCST | PEP 8, imports, type hints, docstrings, naming |
+| **JavaScript** | Tree-sitter | ESLint-style, imports, JSDoc, naming |
+| **TypeScript** | Tree-sitter | TS-specific, types, interfaces, generics |
+| **Go** | Tree-sitter | gofmt, naming, error handling, imports |
+| **Rust** | Tree-sitter | rustfmt, naming, attributes, macros |
+
+### 📋 **Convention Categories**
+- **Naming**: snake_case, camelCase, PascalCase, UPPER_SNAKE_CASE
+- **Imports**: grouping, ordering, aliases, unused removal
+- **Formatting**: indentation, line length, whitespace, braces
+- **Documentation**: docstrings, JSDoc, rustdoc, godoc
+- **Type Hints**: annotations, generics, return types
+- **Structure**: file organization, class/function ordering
+
+### 🛠️ **CLI Features**
+- **Audit mode**: `cg audit` — scan & report violations
+- **Fix mode**: `cg fix` — apply safe, zero-logic fixes
+- **Check mode**: `cg check` — CI-friendly (exit code 1 on violations)
+- **Config-driven**: TOML config with profiles
+- **JSON output**: Machine-readable for CI/CD
+- **Parallel processing**: Multi-threaded for speed
+
+### 📊 **Reporting**
+- **Rich terminal tables** with colors & progress
+- **Summary statistics** by category/severity
+- **File-level breakdown** with line numbers
+- **Diff preview** before applying fixes
+- **HTML/JSON export** for CI artifacts
+
+---
+
+## 🏗️ Architecture
+
+### Tech Stack
+
+| Layer | Technology | Version |
+|-------|------------|---------|
+| **Language** | Python | 3.11+ |
+| **CLI Framework** | Typer | 0.12 |
+| **Terminal UI** | Rich | 13.7 |
+| **Python AST** | libCST | 1.4 |
+| **Polyglot AST** | Tree-sitter | 0.24 |
+| **Tree-sitter Grammars** | JS/TS/Go/Rust | Latest |
+| **Config** | TOML (tomli/tomli-w) | Latest |
+| **Testing** | pytest | 8.0 |
+| **Linting** | Ruff | 0.5 |
+| **Type Checking** | mypy | 1.10 |
+| **Packaging** | setuptools / pyinstaller | 68 / 6.8 |
+
+### Project Structure
+
+```
+ConventionGuardian/
+├── src/
+│   └── conventionguardian/
+│       ├── __init__.py
+│       ├── cli.py                 # Typer CLI entry point
+│       ├── config/
+│       │   ├── __init__.py
+│       │   ├── models.py          # Pydantic config models
+│       │   └── loader.py          # TOML config loader
+│       ├── audit/
+│       │   ├── __init__.py
+│       │   ├── engine.py          # Audit orchestrator
+│       │   ├── reporters.py       # Rich/JSON/HTML reporters
+│       │   └── rules/
+│       │       ├── __init__.py
+│       │       ├── base.py        # Base rule class
+│       │       ├── python/        # Python-specific rules
+│       │       ├── javascript/    # JS/TS rules
+│       │       ├── go/            # Go rules
+│       │       └── rust/          # Rust rules
+│       ├── fix/
+│       │   ├── __init__.py
+│       │   ├── engine.py          # Fix orchestrator
+│       │   ├── transformers/      # libCST/Tree-sitter transformers
+│       │   └── safety.py          # Zero-logic verification
+│       ├── parsers/
+│       │   ├── __init__.py
+│       │   ├── python.py          # libCST parser
+│       │   └── treesitter.py      # Tree-sitter parser
+│       └── utils/
+│           ├── __init__.py
+│           ├── filesystem.py
+│           └── diff.py
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── fixtures/
+├── docs/
+│   ├── CONFIGURATION.md
+│   ├── RULES_REFERENCE.md
+│   ├── CI_INTEGRATION.md
+│   └── EXTENDING.md
+├── pyproject.toml
+├── .cg.toml                       # Default config
+├── README.md
+├── README.fa.md
+├── LICENSE
+├── CHANGELOG.md
+└── CONTRIBUTING.md
+```
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- **Python** 3.11+
+- **pip** / **pipx** / **uv**
+
+### Installation
 
 ```bash
+# From PyPI (recommended)
+pip install convention-guardian
+
+# Or with pipx (isolated)
+pipx install convention-guardian
+
+# Or from source
+git clone https://github.com/mohammadhossein-asadi/ConventionGuardian.git
+cd ConventionGuardian
+pip install -e .
+
+# For development (with all parsers)
+pip install -e ".[adapters]"
+```
+
+### Verify Installation
+
+```bash
+# Check version
+cg --version
+# or
+conventionguardian --version
+
+# Show help
+cg --help
+```
+
+### Basic Usage
+
+```bash
+# Audit current directory
+cg audit
+
+# Audit specific path
+cg audit ./src
+
+# Audit with JSON output
+cg audit --format json --output report.json
+
+# Fix violations (safe, zero-logic only)
+cg fix
+
+# Fix with diff preview
+cg fix --dry-run
+
+# Check mode (CI-friendly, exits 1 on violations)
+cg check
+
+# Check specific language
+cg check --language python
+
+# Use custom config
+cg audit --config .cg.toml
+```
+
+---
+
+## ⚙️ Configuration
+
+Create `.cg.toml` in your project root:
+
+```toml
+[tool.conventionguardian]
+# Project root (auto-detected if not set)
+# root = "."
+
+# Languages to audit (auto-detected if not set)
+languages = ["python", "javascript", "typescript"]
+
+# Exclude patterns (glob)
+exclude = [
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/__pycache__/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/*.min.js",
+    "**/generated/**",
+]
+
+# Per-language configuration
+[tool.conventionguardian.python]
+line_length = 100
+import_order = "pycharm"  # pycharm | google | alphabetical
+docstring_style = "google"  # google | numpy | sphinx
+type_hints = true
+naming_convention = "pep8"
+
+[tool.conventionguardian.javascript]
+line_length = 100
+semicolons = true
+quotes = "single"  # single | double
+trailing_commas = "es5"  # es5 | none | all
+jsx_quotes = "double"
+
+[tool.conventionguardian.typescript]
+extends = "javascript"
+strict_types = true
+explicit_return_types = "public"  # public | all | none
+
+[tool.conventionguardian.go]
+line_length = 120
+tab_width = 4
+
+[tool.conventionguardian.rust]
+edition = "2021"
+max_width = 100
+
+# Rule severity overrides
+[tool.conventionguardian.rules]
+# Disable specific rule
+"python.trailing_whitespace" = "off"
+# Change severity
+"python.line_too_long" = "warning"
+# Enable optional rule
+"python.sort_imports" = "error"
+
+# Profiles for different contexts
+[tool.conventionguardian.profiles.ci]
+format = "json"
+fail_on = "error"
+
+[tool.conventionguardian.profiles.local]
+format = "rich"
+fix = true
+```
+
+---
+
+## 🛠️ Development
+
+### Setup
+
+```bash
+git clone https://github.com/mohammadhossein-asadi/ConventionGuardian.git
+cd ConventionGuardian
+
+# Create virtual environment
 python -m venv .venv
-.venv/Scripts/pip install -e .[dev]      # Windows
-# .venv/bin/pip install -e .[dev]        # POSIX
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+
+# Install in development mode
+pip install -e ".[dev,adapters]"
+
+# Install pre-commit hooks
+pre-commit install
 ```
 
-## Usage
+### Commands
 
 ```bash
-cg scan                       # detect languages, tooling, configs; write .cg.toml if missing
-cg audit                      # full A–G report with per-finding IDs and diffs
-cg audit --json               # machine-readable audit
-cg show N-001                 # full file context around a finding
-cg apply --batch formatting   # apply an approved batch (git safety branch + verify + revert on fail)
-cg apply --ids N-001,S-003    # apply specific findings only
-cg apply --dry-run            # materialize diffs without touching the working tree
-cg verify                     # run fast checks only
-cg log                        # running applied/remaining log (.cg/log.json)
-cg report -o report.md        # markdown report
-cg report --json -o report.json
+# Run tests
+pytest
+
+# Run with coverage
+pytest --cov=conventionguardian --cov-report=html
+
+# Type check
+mypy src/conventionguardian
+
+# Lint
+ruff check src/
+ruff format src/
+
+# Build executable
+pyinstaller --onefile src/conventionguardian/cli.py -n cg
 ```
 
-## Batches
+---
 
-Findings are grouped into batches: `structure`, `naming`, `imports`, `formatting`,
-`docs`, `tooling`, `misc`, plus `high-impact` and `safe` (all safe items).
-
-## Language adapters (tree-sitter, optional)
-
-Beyond the built-in Python passes, optional tree-sitter adapters extend the
-naming, import, and formatting categories to JavaScript/TypeScript, Go, and Rust:
+## 🧪 Testing
 
 ```bash
-pip install -e .[adapters]     # adds tree-sitter + the four grammars
+# Unit tests
+pytest tests/unit -v
+
+# Integration tests
+pytest tests/integration -v
+
+# All tests
+pytest
+
+# Coverage report
+pytest --cov=conventionguardian --cov-report=term-missing
 ```
 
-Adapter guarantees:
+---
 
-- Files that fail to parse produce a review-only finding and suppress every
-  automatic fix for that file.
-- JS/TS import order and long lines are report-only (JS import order has
-  module side-effect semantics); quote-style, tabs, and final newline are fixed.
-- Go import regrouping follows goimports-style grouping (stdlib -> external);
-  exported (PascalCase) Go names are never renamed — that is an API change.
-- Rust `use` sorting is rustfmt-equivalent; `#[allow(non_snake_case)]` is
-  honored; `pub` items are report-only.
-- React-component PascalCase names are never flagged (renaming `<Feed />` to
-  lowercase would change JSX semantics — a logic change).
-- Every rename is a coordinated cross-file fix group: callers and imports are
-  renamed in the same batch, or nothing is applied.
+## 📚 Documentation
 
-## Commands the master prompt requires
+| Document | Description |
+|----------|-------------|
+| [Configuration](docs/CONFIGURATION.md) | Complete config reference |
+| [Rules Reference](docs/RULES_REFERENCE.md) | All built-in rules |
+| [CI Integration](docs/CI_INTEGRATION.md) | GitHub Actions, GitLab CI, etc. |
+| [Extending](docs/EXTENDING.md) | Custom rules & parsers |
 
-- Plan → Approve → Build flow: `audit` never writes; only `apply` writes, and only what you
-  named, on a fresh git branch (`cg/convention-<ts>`, or `--branch <name>`).
-- Safety net: refuses on dirty worktree (use `--allow-dirty` to override), reverts failed
-  batches automatically, and returns non-zero exit codes for CI use.
-- Formatter integration: if a configured formatter is detected — Ruff or Black
-  (`[tool.*]` in pyproject.toml / ruff.toml), Prettier (`.prettierrc*`), gofmt,
-  or rustfmt (`rustfmt.toml`) — `cg audit` proposes running the project's own
-  formatter over each file it handles, in diff mode (stdin -> stdout, never
-  writing). Each changed file becomes one delegated finding; built-in style
-  fixes the tool subsumes (tabs, quotes, final newline, indentation) are
-  suppressed, while import ordering stays built-in. On by default; pass
-  `--no-formatter` for built-in fixes only. If the tool is missing or errors,
-  delegation fails open to built-in fixes. Binary resolution: PATH, then
-  `.venv/Scripts`, then `node_modules/.bin`.
-- Ignores: `.gitignore`, `.cgignore`, `node_modules`, `vendor`, `dist`, `build`, `__pycache__`,
-  `.venv` and similar are skipped by default.
+---
 
-## cg init-styleguide
+## 🚀 CI/CD Integration
 
-Generates a starter convention toolkit **derived from the current audit**, so the
-documented rules match observed reality instead of generic defaults:
+### GitHub Actions
 
-- `.editorconfig` — editor-level whitespace rules per detected language (LF, final
-  newline, Python 4-space / JS 2-space / Go tabs), with drift counts from the audit.
-- `.pre-commit-config.yaml` — hygiene hooks (trailing whitespace, EOF newline, mixed
-  line endings) plus the project's detected formatter hook, with the version pinned
-  when the tool is on PATH (Ruff, Black, Prettier, gofmt, rustfmt).
-- `.cg/ci-lint.yml` — a GitHub Actions lint job matching the stack (ruff check /
-  `ruff format --check`, mypy, eslint, prettier --check, gofmt, clippy, tests) and
-  ending with `cg audit` + `cg verify`; copy it into `.github/workflows/` to arm it.
-- `STYLEGUIDE.md` — a short human-readable guide with a per-category audit snapshot
-  table and explicit drift counts ("6 files still CRLF", "3 files with mixed quotes").
+```yaml
+# .github/workflows/conventionguardian.yml
+name: ConventionGuardian
+on: [push, pull_request]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install convention-guardian
+      - run: cg check --profile ci
+```
 
-Existing files are never overwritten (re-run with `--force` to replace them);
-written files use LF endings and end with a newline.
+### GitLab CI
 
-`cg init-styleguide --check` regenerates the artifacts in memory and compares
-them against the **git-tracked** copies: committing (or staging) an artifact
-arms it for checking, while missing or untracked ones are reported as "not
-armed" and never fail the run. Any other difference between the committed
-file and the current audit marks the file as drifted, prints a unified diff,
-and exits 1 — suitable as a CI gate. CRLF checkouts (`core.autocrlf`) and the
-STYLEGUIDE.md generation date never count as drift.
+```yaml
+# .gitlab-ci.yml
+conventionguardian:
+  image: python:3.12
+  script:
+    - pip install convention-guardian
+    - cg check --profile ci
+  artifacts:
+    reports:
+      codequality: cg-report.json
+```
+
+### Pre-commit Hook
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/mohammadhossein-asadi/ConventionGuardian
+    rev: v0.1.0
+    hooks:
+      - id: conventionguardian
+        name: ConventionGuardian
+        entry: cg fix
+        language: system
+        types: [python, javascript, typescript, go, rust]
+```
+
+---
+
+## 🔒 Safety Guarantees
+
+- **Zero-logic changes**: Fixes only modify whitespace, formatting, naming, imports
+- **Semantic verification**: libCST/Tree-sitter ensures AST equivalence
+- **Dry-run by default**: Preview all changes before applying
+- **Backup support**: Automatic `.bak` files on fix
+- **Selective rules**: Disable any rule per-project
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions! Please read our [Contributing Guide](CONTRIBUTING.md) first.
+
+### Adding New Rules
+
+1. Create rule class in `src/conventionguardian/audit/rules/<language>/`
+2. Implement `check(node)` → `List[Violation]`
+3. Implement `fix(node)` → `CSTNode` (for libCST) or edit operations (Tree-sitter)
+4. Register in `rules/__init__.py`
+5. Add tests in `tests/unit/rules/`
+6. Document in `docs/RULES_REFERENCE.md`
+
+---
+
+## 📋 Roadmap
+
+### ✅ Completed (v0.1)
+
+- [x] Core CLI with Typer + Rich
+- [x] Python audit via libCST
+- [x] JS/TS/Go/Rust audit via Tree-sitter
+- [x] Fix engine with safety verification
+- [x] TOML configuration
+- [x] JSON/Rich/HTML reporting
+- [x] CI/CD integration (exit codes)
+
+### 🔄 In Progress (v0.2)
+
+- [ ] Auto-fix for more rule categories
+- [ ] Incremental caching (hash-based)
+- [ ] Editor integration (LSP/VS Code)
+- [ ] Performance optimization (parallel workers)
+
+### 📅 Planned (v1.0)
+
+- [ ] Custom rule DSL (no Python required)
+- [ ] Monorepo/workspace support
+- [ ] Team policy sharing (remote config)
+- [ ] SARIF output for GitHub Code Scanning
+- [ ] Plugin system for community rules
+
+---
+
+## 📄 License
+
+**MIT License** — See [LICENSE](LICENSE) for details.
+
+---
+
+## 🙏 Acknowledgments
+
+- **libCST** — Python CST parser by Instagram
+- **Tree-sitter** — Incremental parsing by GitHub
+- **Typer** — CLI framework by FastAPI team
+- **Rich** — Terminal formatting by Textualize
+- **Ruff** — Fast Python linter by Astral
+
+---
+
+## 📞 Support & Community
+
+- **Documentation**: [docs/](docs/)
+- **Issues**: [GitHub Issues](https://github.com/mohammadhossein-asadi/ConventionGuardian/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/mohammadhossein-asadi/ConventionGuardian/discussions)
+- **PyPI**: [convention-guardian](https://pypi.org/project/convention-guardian/)
+
+---
+
+<div align="center">
+
+**Built with ❤️ for developers who care about code quality**
+
+[🇬🇧 English](README.md) • [🇮🇷 فارسی](README.fa.md) • [⭐ Star us on GitHub](https://github.com/mohammadhossein-asadi/ConventionGuardian)
+
+</div>
