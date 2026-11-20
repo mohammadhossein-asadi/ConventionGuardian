@@ -6,4 +6,7 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
-.cg-venv/
+.coverage
+.coverage.*
+htmlcov/
+cg-venv/

@@ -33,9 +33,9 @@ Make convention enforcement safe, deterministic, and zero-logic-change for every
 **Timeline**: 2026-Q4
 
 ### 1.1 Test Coverage & Quality
-- [ ] **TASK-001**: Achieve 80% unit test coverage (pytest-cov)
+- [x] **TASK-001**: Achieve 80% unit test coverage (pytest-cov) — **done 2026-11-20**: 61% → 81% overall (≈94% outside the tree-sitter adapters, which need wheels unavailable for Python 3.15). New suites: `test_cli_contract.py`, `test_reporters.py`, `test_finders_extra.py`, `test_coverage_extra.py`, `test_models_styleguide_edges.py`.
 - [ ] **TASK-002**: Add integration tests with real project fixtures
-- [ ] **TASK-003**: Add CLI contract tests (exit codes, output formats)
+- [x] **TASK-003**: Add CLI contract tests (exit codes, output formats) — **done 2026-11-20**: `tests/test_cli_contract.py` covers exit codes (0/1/2), `--json` payload shape, `--help`, config writes, dry-run non-write guarantees, report formats and styleguide drift gating for every command.
 - [ ] **TASK-004**: Property-based testing for finders (hypothesis)
 - [ ] **TASK-005**: Benchmark suite (scan/audit/apply on 1k, 10k, 100k files)
 

@@ -49,11 +49,19 @@ def assert_safe(root: Path, allow_dirty: bool = False) -> str:
             "Working tree has uncommitted changes. "
             "Commit or stash them first (or use --allow-dirty)."
         )
-    branch = f"cg/convention-{time.strftime('%Y%m%d-%H%M%S')}"
-    res = _run_git(root, "switch", "-c", branch)
-    if res.returncode != 0:
-        res = _run_git(root, "checkout", "-b", branch)
-    if res.returncode != 0:
-        raise SafetyError(f"Could not create safety branch: {res.stderr.strip()}")
+    base = f"cg/convention-{time.strftime('%Y%m%d-%H%M%S')}"
+    branch = base
+    # Two writes in the same second must not collide on one branch name.
+    for attempt in range(1, 100):
+        res = _run_git(root, "switch", "-c", branch)
+        if res.returncode != 0:
+            res = _run_git(root, "checkout", "-b", branch)
+        if res.returncode == 0:
+            break
+        if "already exists" not in res.stderr:
+            raise SafetyError(f"Could not create safety branch: {res.stderr.strip()}")
+        branch = f"{base}-{attempt + 1}"
+    else:
+        raise SafetyError(f"Could not create safety branch: all names up to {branch} exist")
     console.print(f"[green]Created safety branch {branch}[/green]")
     return branch
