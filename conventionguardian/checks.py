@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,14 +32,17 @@ def build_plan(root: Path, profile: ToolProfile) -> CheckPlan:
     """Pick fast, already-present checks from the detected tool profile."""
     plan = CheckPlan()
     if "Python" in profile.languages:
+        # sys.executable, not "python": when CG runs from a virtualenv the
+        # bare name can resolve to a different interpreter without pytest,
+        # causing a false verification failure and an unnecessary auto-revert.
         plan.commands.append(
-            ["python", "-m", "compileall", "-q",
+            [sys.executable, "-m", "compileall", "-q",
              "-x", r"(\.git|\.venv|venv|__pycache__|\.cg|node_modules|build|dist)",
              str(root)]
         )
         plan.labels.append("python compileall")
     if "pytest" in profile.tests:
-        plan.commands.append(["python", "-m", "pytest", "-x", "-q", str(root)])
+        plan.commands.append([sys.executable, "-m", "pytest", "-x", "-q", str(root)])
         plan.labels.append("pytest")
     if "TypeScript" in profile.languages and root.joinpath("tsconfig.json").is_file():
         plan.commands.append(["npx", "--no-install", "tsc", "--noEmit"])

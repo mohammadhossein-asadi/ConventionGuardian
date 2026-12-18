@@ -67,11 +67,11 @@ def _current_plan(root: Path) -> tuple[list, styleguide.StyleguidePlan]:
     return findings, plan
 
 
-def _write_scaffold(root: Path, result: AdoptResult) -> None:
+def _write_scaffold(root: Path, result: AdoptResult, *, force: bool = False) -> None:
     """Write artifacts, then one convergence pass over files THIS run created."""
     _findings, plan = _current_plan(root)
     pseudo = styleguide.StyleguidePlan(artifacts=plan.artifacts)
-    written, skipped = styleguide.write_styleguide(root, pseudo)
+    written, skipped = styleguide.write_styleguide(root, pseudo, force=force)
     result.written.extend(written)
     result.skipped_scaffold.extend(skipped)
     if not written:
@@ -144,5 +144,35 @@ def adopt(
 
     # Step 2: scaffold (converged). Runs even after a revert so the artifacts
     # are ready on the safety branch for the next attempt.
-    _write_scaffold(root, result)
+    _write_scaffold(root, result, force=force)
+
+    # Arming .editorconfig can promote formatter-backed findings (CRLF, final
+    # newline) to confidence 100. Because materialize_all applies at most one
+    # fix per file per pass, a few passes are needed for convergence. The loop
+    # is bounded so a non-converging rule set can never hang an adopt run.
+    for _ in range(3):
+        _after, _plan_after = _current_plan(root)
+        second = applier.apply_findings(
+            root,
+            _after,
+            batch="safe",
+            allow_dirty=True,
+            timeout_s=timeout_s,
+        )
+        if not second["applied"] and not second["reverted"]:
+            break
+        result.applied.extend(Path(p) for p in second["applied"])
+        result.reverted = result.reverted or second["reverted"]
+        result.reason = result.reason or second.get("reason", "")
+        result.verify.extend(second.get("verified", []))
+        _final, final_plan = _current_plan(root)
+        # Only refresh artifacts created by this run; never overwrite a
+        # user-owned file that merely shares a scaffold path.
+        own = set(result.written)
+        targets = {
+            rel: c for rel, c in final_plan.artifacts.items() if rel in own
+        }
+        styleguide.write_styleguide(
+            root, styleguide.StyleguidePlan(artifacts=targets), force=True
+        )
     return result
